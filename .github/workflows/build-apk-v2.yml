@@ -1,11 +1,12 @@
 
-name: Build Android APK V2
+name: Build Android APK V3
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths-ignore:
-      - 'schedule.json'
+      - schedule.json
 
   workflow_dispatch:
 
@@ -44,47 +45,67 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract updated Android project
+      - name: Extract Android project
         run: |
           mkdir -p project
-          unzip -q moe-raspisanie-v2-project.zip -d project
+          unzip -q moe-raspisanie-v3-project.zip -d project
+
           SETTINGS=$(find project -type f -name settings.gradle | head -n 1)
+
           if [ -z "$SETTINGS" ]; then
-            echo "Gradle project not found in moe-raspisanie-v2-project.zip"
+            echo "Gradle project not found in V3 archive"
             exit 1
           fi
+
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Download and parse official timetable
         if: github.event_name == 'schedule'
         run: |
           cd "$PROJECT_DIR"
+
           python scripts/update_schedule.py app/src/main/assets/schedule.json
+
           python - <<'PY'
           import json
-          p = "app/src/main/assets/schedule.json"
-          with open(p, encoding="utf-8") as f:
-              data = json.load(f)
-          lessons = sum(len(day.get("lessons", [])) for day in data.get("days", []))
+
+          path = "app/src/main/assets/schedule.json"
+
+          with open(path, encoding="utf-8") as file:
+              data = json.load(file)
+
+          lessons = sum(
+              len(day.get("lessons", []))
+              for day in data.get("days", [])
+          )
+
           if lessons == 0:
-              raise SystemExit("No lessons were parsed. Refusing to publish an empty timetable.")
-          if data.get("group") != "24/МЭП-391" or str(data.get("number")) != "79":
-              raise SystemExit("Unexpected group or group number.")
-          print(f"Parsed {lessons} lessons for {data.get('group')} / #{data.get('number')}")
+              raise SystemExit("No lessons found. Update cancelled.")
+
+          if data.get("group") != "24/МЭП-391":
+              raise SystemExit("Unexpected group.")
+
+          if str(data.get("number")) != "79":
+              raise SystemExit("Unexpected group number.")
+
+          print(f"Found {lessons} lessons")
           PY
+
           cp app/src/main/assets/schedule.json "$GITHUB_WORKSPACE/schedule.json"
 
-      - name: Publish latest timetable JSON
+      - name: Publish updated timetable
         if: github.event_name == 'schedule'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add schedule.json
+
           if ! git diff --cached --quiet; then
-            git commit -m "Update official timetable data"
+            git commit -m "Update official timetable"
             git push
           else
-            echo "Timetable data is already up to date"
+            echo "Timetable is already up to date"
           fi
 
       - name: Build APK
@@ -97,7 +118,6 @@ jobs:
         if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v4
         with:
-          name: moe-raspisanie-apk
+          name: moe-raspisanie-v3-apk
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
