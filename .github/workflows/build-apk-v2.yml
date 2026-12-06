@@ -4,9 +4,13 @@ name: Build Android APK V2
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'schedule.json'
+
   workflow_dispatch:
+
   schedule:
-    - cron: '0 13 * * *'
+    - cron: '0 */3 * * *'
 
 permissions:
   contents: write
@@ -52,6 +56,7 @@ jobs:
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Download and parse official timetable
+        if: github.event_name == 'schedule'
         run: |
           cd "$PROJECT_DIR"
           python scripts/update_schedule.py app/src/main/assets/schedule.json
@@ -62,12 +67,15 @@ jobs:
               data = json.load(f)
           lessons = sum(len(day.get("lessons", [])) for day in data.get("days", []))
           if lessons == 0:
-              raise SystemExit("No lessons were parsed from the official Excel workbook; refusing to publish an empty timetable.")
+              raise SystemExit("No lessons were parsed. Refusing to publish an empty timetable.")
+          if data.get("group") != "24/МЭП-391" or str(data.get("number")) != "79":
+              raise SystemExit("Unexpected group or group number.")
           print(f"Parsed {lessons} lessons for {data.get('group')} / #{data.get('number')}")
           PY
           cp app/src/main/assets/schedule.json "$GITHUB_WORKSPACE/schedule.json"
 
       - name: Publish latest timetable JSON
+        if: github.event_name == 'schedule'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -80,13 +88,16 @@ jobs:
           fi
 
       - name: Build APK
+        if: github.event_name != 'schedule'
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - name: Upload APK
+        if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v4
         with:
           name: moe-raspisanie-apk
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
