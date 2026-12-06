@@ -1,5 +1,5 @@
 
-name: Build Android APK V3
+name: Build Android APK V4
 
 on:
   push:
@@ -45,33 +45,44 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Extract V4 project
         run: |
           mkdir -p project
-          unzip -q moe-raspisanie-v3-project.zip -d project
+          unzip -q moe-raspisanie-v4-project.zip -d project
 
           SETTINGS=$(find project -type f -name settings.gradle | head -n 1)
 
           if [ -z "$SETTINGS" ]; then
-            echo "Gradle project not found in V3 archive"
+            echo "Gradle project not found in V4 archive"
             exit 1
           fi
 
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
-      - name: Download and parse official timetable
+      - name: Extract V3 timetable updater
         if: github.event_name == 'schedule'
         run: |
-          cd "$PROJECT_DIR"
+          mkdir -p updater
+          unzip -q moe-raspisanie-v3-project.zip -d updater
 
-          python scripts/update_schedule.py app/src/main/assets/schedule.json
+          SCRIPT=$(find updater -type f -path "*/scripts/update_schedule.py" | head -n 1)
+
+          if [ -z "$SCRIPT" ]; then
+            echo "V3 timetable updater not found"
+            exit 1
+          fi
+
+          echo "UPDATER_SCRIPT=$SCRIPT" >> "$GITHUB_ENV"
+
+      - name: Update official timetable
+        if: github.event_name == 'schedule'
+        run: |
+          python "$UPDATER_SCRIPT" schedule.json
 
           python - <<'PY'
           import json
 
-          path = "app/src/main/assets/schedule.json"
-
-          with open(path, encoding="utf-8") as file:
+          with open("schedule.json", encoding="utf-8") as file:
               data = json.load(file)
 
           lessons = sum(
@@ -91,8 +102,6 @@ jobs:
           print(f"Found {lessons} lessons")
           PY
 
-          cp app/src/main/assets/schedule.json "$GITHUB_WORKSPACE/schedule.json"
-
       - name: Publish updated timetable
         if: github.event_name == 'schedule'
         run: |
@@ -108,16 +117,23 @@ jobs:
             echo "Timetable is already up to date"
           fi
 
-      - name: Build APK
+      - name: Copy latest timetable into V4
+        if: github.event_name != 'schedule'
+        run: |
+          if [ -f schedule.json ]; then
+            cp schedule.json "$PROJECT_DIR/app/src/main/assets/schedule.json"
+          fi
+
+      - name: Build V4 APK
         if: github.event_name != 'schedule'
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
 
-      - name: Upload APK
+      - name: Upload V4 APK
         if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v4
         with:
-          name: moe-raspisanie-v3-apk
+          name: moe-raspisanie-v4-apk
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
