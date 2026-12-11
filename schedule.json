@@ -3,7 +3,7 @@
   "number": 79,
   "week": "07.12.2026 – 12.12.2026",
   "source": "https://docs.google.com/spreadsheets/d/1YXo9JeQ-stiU_dlAt10VGIWtMy4EwaJ6XyHUDeDDFEE",
-  "updatedAt": "2026-12-11T10:03:11.025166+05:00",
+  "updatedAt": "2026-12-12T03:43:35.360226+05:00",
   "days": [
     {
       "name": "Понедельник",
@@ -149,9 +149,9 @@
         },
         {
           "period": 2,
-          "subject": "Иностранный язык в профессиональной деятельности",
-          "teacher": "Куликова",
-          "room": "109.0"
+          "subject": "Физическая культура",
+          "teacher": "Закареев",
+          "room": "Спорт.комплекс"
         },
         {
           "period": 3,
