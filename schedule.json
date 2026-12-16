@@ -3,7 +3,7 @@
   "number": 79,
   "week": "14.12.2026 – 19.12.2026",
   "source": "https://docs.google.com/spreadsheets/d/1YXo9JeQ-stiU_dlAt10VGIWtMy4EwaJ6XyHUDeDDFEE",
-  "updatedAt": "2026-12-16T10:26:49.265045+05:00",
+  "updatedAt": "2026-12-16T21:31:44.601047+05:00",
   "days": [
     {
       "name": "Понедельник",
@@ -104,6 +104,12 @@
           "subject": "Русский язык и культура речи",
           "teacher": "Колпашникова",
           "room": "401.0"
+        },
+        {
+          "period": 6,
+          "subject": "Физическая культура",
+          "teacher": "Закареев",
+          "room": "спорт.комплекс"
         }
       ]
     },
